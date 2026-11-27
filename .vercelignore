@@ -1,0 +1,14 @@
+# Client data must never leave the machine (ops-policy §10), not even to a private deployment.
+data/
+# Local virtualenv; Vercel installs from requirements.txt.
+.venv/
+# Personal interview prep, not part of the product.
+docs/prep/
+# Browser-automation downloads include copies of the client data.
+.playwright-mcp/
+# Session notes.
+.remember/
+# Test and lint caches.
+.pytest_cache/
+.ruff_cache/
+__pycache__/

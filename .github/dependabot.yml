@@ -1,0 +1,41 @@
+# Dependabot opens PRs for stale dependencies so security fixes arrive without manual tracking.
+# Schema v2 is the only version GitHub accepts.
+version: 2
+# One entry per ecosystem.
+updates:
+  # Python runtime + test deps in requirements.txt.
+  - package-ecosystem: "pip"
+    # requirements.txt is at the root.
+    directory: "/"
+    # Weekly batches into a reviewable rhythm.
+    schedule:
+      # Same cadence as actions.
+      interval: "weekly"
+    # models/model.joblib is a pickle that only loads with the versions that wrote it.
+    # Bumping these must be a deliberate retrain (python -m kestrel.train) + re-commit, never an automated PR.
+    ignore:
+      # Pickled estimator internals are tied to the sklearn version.
+      - dependency-name: "scikit-learn"
+      # Array layout inside the pickle depends on numpy.
+      - dependency-name: "numpy"
+      # sklearn's pickled objects reference scipy.
+      - dependency-name: "scipy"
+      # joblib wrote the file; its reader must match.
+      - dependency-name: "joblib"
+      # The bundled product catalogue is a pickled DataFrame.
+      - dependency-name: "pandas"
+    # Group the remaining bumps (fastapi, uvicorn, pytest, httpx) into one PR.
+    groups:
+      # One PR for serving/test libs.
+      runtime:
+        # Everything not ignored above.
+        patterns: ["*"]
+
+  # GitHub Actions versions in .github/workflows.
+  - package-ecosystem: "github-actions"
+    # Dependabot finds .github/workflows under the root.
+    directory: "/"
+    # Actions release slowly.
+    schedule:
+      # Same cadence.
+      interval: "weekly"

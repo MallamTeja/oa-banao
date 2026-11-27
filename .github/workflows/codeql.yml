@@ -1,0 +1,50 @@
+# Static security analysis (injection, unsafe deserialisation, path traversal) on Python and workflow files.
+name: CodeQL
+
+# Scan changes before merge, after merge, and weekly so new CodeQL queries reach old code.
+on:
+  # Feedback on PRs.
+  pull_request:
+  # Re-check main after merges.
+  push:
+    # Only main.
+    branches: [main]
+  # Weekly Monday 03:00 UTC sweep picks up newly published queries.
+  schedule:
+    # Cron in UTC.
+    - cron: "0 3 * * 1"
+
+jobs:
+  # One job per language keeps results separated in the Security tab.
+  analyze:
+    # CodeQL supports Ubuntu runners natively.
+    runs-on: ubuntu-latest
+    # Least privilege: write only to security events.
+    permissions:
+      # Upload results to the Security tab.
+      security-events: write
+      # Read source.
+      contents: read
+      # Needed for the Actions language to read workflow runs.
+      actions: read
+    strategy:
+      # One language failing should not hide the other's results.
+      fail-fast: false
+      matrix:
+        # Python = the service; actions = the CI workflows themselves (supply-chain risk).
+        language: [python, actions]
+    steps:
+      # Source to analyse.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Set up the CodeQL database; extended queries add security-focused checks.
+      - uses: github/codeql-action/init@v4
+        with:
+          # From the matrix.
+          languages: ${{ matrix.language }}
+          # Wider security coverage than the default suite.
+          queries: security-extended
+      # Python needs no build; analyse and upload.
+      - uses: github/codeql-action/analyze@v4
+        with:
+          # Separate result categories per language.
+          category: "/language:${{ matrix.language }}"

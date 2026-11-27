@@ -1,0 +1,102 @@
+# Gate every change on lint, tests and a real server boot, so main never holds a service that cannot score an order.
+name: CI
+
+# PRs get feedback before merge; main is re-checked after merge.
+on:
+  # Review happens on PRs.
+  pull_request:
+  # Two green PRs can still merge into a red main.
+  push:
+    # Only main matters; branches are covered by their PR.
+    branches: [main]
+
+# CI only reads code; a read-only token limits damage from a compromised action.
+permissions:
+  # Checkout is the only repo access needed.
+  contents: read
+
+# A newer push makes the older run irrelevant.
+concurrency:
+  # One lane per workflow + ref so unrelated branches never cancel each other.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Cancel the superseded run instead of queueing.
+  cancel-in-progress: true
+
+jobs:
+  # Fast checks first: lint and tests fail in seconds.
+  test:
+    # Linux matches the Vercel runtime.
+    runs-on: ubuntu-latest
+    steps:
+      # Runner starts empty.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Same minor version the model was trained with, so the pickled pipeline loads identically.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          # Model artifact was written with Python 3.12 + the pinned sklearn.
+          python-version: "3.12"
+          # Reuse wheels between runs.
+          cache: pip
+          # Bust the cache only when pins change.
+          cache-dependency-path: requirements.txt
+      # Pinned runtime + test deps; ruff is CI-only tooling.
+      - run: pip install -r requirements.txt ruff
+      # Real bugs (bad imports, unused names, bugbear patterns) before running anything.
+      - run: ruff check .
+      # One formatting style across the repo; drift fails here instead of in review.
+      - run: ruff format --check .
+      # Behaviour: API contract + regression tests for bugs found in review. Runs WITHOUT data/ (not in git), proving the committed model serves alone.
+      - run: pytest -q
+
+  # Tests can pass while the server fails to boot; this proves the README start command works.
+  smoke:
+    # Pointless if tests already failed.
+    needs: test
+    # Same OS as above.
+    runs-on: ubuntu-latest
+    steps:
+      # Source tree.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Same interpreter as test job.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          # Match training interpreter.
+          python-version: "3.12"
+          # Reuse wheels.
+          cache: pip
+          # Same cache key source.
+          cache-dependency-path: requirements.txt
+      # Runtime deps only, exactly what the README installs.
+      - run: pip install -r requirements.txt
+      # Boot the server exactly as the README says, score one order, fail on any non-200 or missing field.
+      - name: Boot server and score one order
+        run: |
+          # Background server, as a reviewer would run it.
+          python -m uvicorn app.main:app --port 8000 &
+          # Wait up to 30s for readiness instead of a fixed sleep.
+          for i in $(seq 1 30); do curl -sf localhost:8000/health && break; sleep 1; done
+          # Health must report the model as loaded.
+          curl -sf localhost:8000/health | grep -q '"model_loaded":true'
+          # Score the README example; -f fails the step on HTTP errors.
+          curl -sf -X POST localhost:8000/predict -H 'content-type: application/json' -d '{"order_id":"KO2610504","order_placed_at":"2026-07-01 00:51","customer_id":"KC105196","sku":"KH-IC-03","sales_channel":"web","payment_mode":"prepaid_upi","discount_pct":13,"qty":1,"order_value_inr":3521.76,"promised_delivery_days":7,"delivery_pincode":440378,"is_gift":"N","customer_prior_orders":2,"customer_prior_returns":1,"shield_member":"N","state":"TS","signup_date":"2026-01-09"}' | tee out.json
+          # Response must carry the contract fields.
+          grep -q '"score"' out.json && grep -q '"reasons"' out.json && grep -q '"action"' out.json
+
+  # predictions.csv is a graded deliverable; guard its shape on every change.
+  predictions:
+    # Cheap, independent of the others.
+    runs-on: ubuntu-latest
+    steps:
+      # Source tree.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Header, row count, unique ids and score range, without installing anything.
+      - name: Validate predictions.csv
+        run: |
+          # Exact header the brief's sample_submission uses.
+          test "$(head -1 predictions.csv | tr -d '\r')" = "order_id,score"
+          # 2,096 test orders + header.
+          test "$(wc -l < predictions.csv)" -eq 2097
+          # No duplicate order ids.
+          test "$(tail -n +2 predictions.csv | cut -d, -f1 | sort | uniq -d | wc -l)" -eq 0
+          # Every score is a probability.
+          tail -n +2 predictions.csv | awk -F, '{ if ($2 < 0 || $2 > 1 || $2 == "") exit 1 }'

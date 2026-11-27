@@ -1,0 +1,39 @@
+# Package metadata; Vercel installs runtime deps from here when pyproject.toml exists, so they must be listed.
+[project]
+# Repo name.
+name = "oa-banao"
+# Single deliverable version.
+version = "1.0.0"
+# Kestrel returns-risk model and service.
+description = "Returns-risk model, API and ops screen for Kestrel Home (Banao Technologies AI Engineer task)"
+# Pinned numpy 2.5.5 needs Python 3.12+, and the model was trained on 3.12.
+requires-python = ">=3.12"
+# Runtime only, same pins as requirements.txt so the pickled model loads identically.
+dependencies = [
+    "fastapi==0.165.0",
+    "uvicorn==0.54.0",
+    "joblib==1.6.0",
+    "numpy==2.5.5",
+    "pandas==3.1.1",
+    "scikit-learn==1.9.1",
+    "scipy==1.18.1",
+]
+
+# Project-level tool config so local runs and CI use the same rules (no leaking user-global settings).
+[tool.ruff]
+# Matches the minimum Python the README promises.
+target-version = "py312"
+# Long explanatory comments are deliberate in this repo.
+line-length = 200
+
+[tool.ruff.lint]
+# Pyflakes/pycodestyle catch real bugs; isort keeps imports stable; bugbear and pyupgrade catch footguns.
+select = ["E", "F", "I", "B", "UP"]
+# B008: `Body(...)` default is the documented FastAPI pattern; E501: long lines are data literals and comments.
+ignore = ["B008", "E501"]
+
+[tool.pytest.ini_options]
+# Repo root on sys.path so `kestrel` and `app` import without installing the package.
+pythonpath = ["."]
+# Only look where tests live.
+testpaths = ["tests"]

@@ -1,0 +1,12 @@
+data/
+.venv/
+.playwright-mcp/
+.remember/
+__pycache__/
+*.pyc
+.pytest_cache/
+docs/prep/
+.ruff_cache/
+.vercel/
+
+.vercel

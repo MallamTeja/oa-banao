@@ -1,0 +1,221 @@
+{
+  "rows_raw": 11155,
+  "rows_after_dedupe": 10504,
+  "fit_rows": 8378,
+  "validation_rows": 2126,
+  "validation_return_rate": 0.1152,
+  "roc_auc": 0.7856,
+  "roc_auc_95ci": [
+    0.7534,
+    0.815
+  ],
+  "pr_auc": 0.4117,
+  "pr_auc_random_baseline": 0.1152,
+  "brier": 0.085,
+  "accuracy_at_0_5": 0.8942,
+  "accuracy_predict_nobody_returns": 0.8848,
+  "leaky_pickup_flag_auc": 0.9737,
+  "call_threshold": 0.1118,
+  "policies_on_validation": {
+    "orders": 2126,
+    "returns": 245,
+    "baseline_return_cost_inr": 281750.0,
+    "call_model": {
+      "orders_called": 659,
+      "returns_caught": 164,
+      "returns_prevented": 57.4,
+      "net_saving_inr": 36355
+    },
+    "call_everyone": {
+      "orders_called": 2126,
+      "net_saving_inr": 2942
+    },
+    "hold_model": {
+      "orders_held": 659,
+      "shield_orders_held": 275,
+      "return_cost_avoided_inr": 22632,
+      "good_order_revenue_lost_inr": 658632
+    }
+  },
+  "error_analysis": {
+    "payment_mode": {
+      "cod": {
+        "n": 655,
+        "actual_rate": 0.198,
+        "mean_score": 0.183,
+        "auc": 0.751
+      },
+      "emi": {
+        "n": 268,
+        "actual_rate": 0.112,
+        "mean_score": 0.088,
+        "auc": 0.773
+      },
+      "prepaid_card": {
+        "n": 442,
+        "actual_rate": 0.081,
+        "mean_score": 0.085,
+        "auc": 0.765
+      },
+      "prepaid_upi": {
+        "n": 761,
+        "actual_rate": 0.064,
+        "mean_score": 0.074,
+        "auc": 0.752
+      }
+    },
+    "family": {
+      "Air Fryer": {
+        "n": 300,
+        "actual_rate": 0.107,
+        "mean_score": 0.131,
+        "auc": 0.861
+      },
+      "Ceiling Fan": {
+        "n": 320,
+        "actual_rate": 0.072,
+        "mean_score": 0.064,
+        "auc": 0.811
+      },
+      "Induction Cooktop": {
+        "n": 284,
+        "actual_rate": 0.106,
+        "mean_score": 0.08,
+        "auc": 0.817
+      },
+      "Mixer Grinder": {
+        "n": 301,
+        "actual_rate": 0.076,
+        "mean_score": 0.069,
+        "auc": 0.762
+      },
+      "Robot Vacuum": {
+        "n": 336,
+        "actual_rate": 0.182,
+        "mean_score": 0.186,
+        "auc": 0.709
+      },
+      "Room Heater": {
+        "n": 316,
+        "actual_rate": 0.133,
+        "mean_score": 0.113,
+        "auc": 0.769
+      },
+      "Water Purifier": {
+        "n": 269,
+        "actual_rate": 0.126,
+        "mean_score": 0.134,
+        "auc": 0.734
+      }
+    },
+    "shield_member": {
+      "N": {
+        "n": 1648,
+        "actual_rate": 0.089,
+        "mean_score": 0.092,
+        "auc": 0.765
+      },
+      "Y": {
+        "n": 478,
+        "actual_rate": 0.205,
+        "mean_score": 0.178,
+        "auc": 0.765
+      }
+    },
+    "sales_channel": {
+      "app": {
+        "n": 706,
+        "actual_rate": 0.12,
+        "mean_score": 0.105,
+        "auc": 0.762
+      },
+      "marketplace": {
+        "n": 569,
+        "actual_rate": 0.128,
+        "mean_score": 0.135,
+        "auc": 0.793
+      },
+      "partner_outlet": {
+        "n": 269,
+        "actual_rate": 0.097,
+        "mean_score": 0.09,
+        "auc": 0.789
+      },
+      "web": {
+        "n": 582,
+        "actual_rate": 0.105,
+        "mean_score": 0.106,
+        "auc": 0.805
+      }
+    },
+    "missed_returns": {
+      "count": 81,
+      "share_of_returns": 0.331,
+      "share_first_order": 0.321,
+      "share_no_prior_returns": 0.963
+    },
+    "calibration_by_decile": [
+      {
+        "mean_score": 0.014,
+        "actual_rate": 0.009,
+        "n": 213
+      },
+      {
+        "mean_score": 0.024,
+        "actual_rate": 0.033,
+        "n": 213
+      },
+      {
+        "mean_score": 0.036,
+        "actual_rate": 0.033,
+        "n": 212
+      },
+      {
+        "mean_score": 0.047,
+        "actual_rate": 0.047,
+        "n": 213
+      },
+      {
+        "mean_score": 0.06,
+        "actual_rate": 0.066,
+        "n": 212
+      },
+      {
+        "mean_score": 0.077,
+        "actual_rate": 0.089,
+        "n": 213
+      },
+      {
+        "mean_score": 0.101,
+        "actual_rate": 0.118,
+        "n": 212
+      },
+      {
+        "mean_score": 0.134,
+        "actual_rate": 0.122,
+        "n": 213
+      },
+      {
+        "mean_score": 0.2,
+        "actual_rate": 0.226,
+        "n": 212
+      },
+      {
+        "mean_score": 0.423,
+        "actual_rate": 0.408,
+        "n": 213
+      }
+    ]
+  },
+  "paise_bug_rows_fixed_train": 700,
+  "model_comparison_val_auc": {
+    "logreg_C0.1": 0.7862,
+    "logreg_C0.3": 0.7856,
+    "logreg_C1.0": 0.7853,
+    "logreg_C3.0": 0.7852,
+    "hist_gradient_boosting": 0.7616
+  },
+  "test_orders": 2096,
+  "test_orders_to_call": 679,
+  "test_expected_returns": 241.8
+}

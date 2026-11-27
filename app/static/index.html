@@ -1,0 +1,414 @@
+<!doctype html>
+<!-- lang helps screen readers pick the right pronunciation -->
+<html lang="en">
+<head>
+  <!-- Empty inline icon stops a pointless favicon 404 in the console -->
+  <link rel="icon" href="data:,">
+<!-- UTF-8 so the rupee sign renders -->
+<meta charset="utf-8">
+<!-- Viewport meta makes the layout reflow on phones used on the warehouse floor -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Tab title staff see when several tools are open -->
+<title>Kestrel Return Risk</title>
+<style>
+  /* Colour tokens in one place so the risk chips and theme stay consistent */
+  :root {
+    --bg: #f4f5f7; --card: #fff; --ink: #1d2433; --muted: #5b6475; --line: #d7dbe3;
+    --brand: #1f4fd1; --low: #1d7a46; --med: #a15c00; --high: #b42318; --err-bg: #fdecea;
+  }
+  /* border-box stops padded inputs overflowing their grid cells on narrow screens */
+  * { box-sizing: border-box; }
+  /* System font: no CDN allowed, and it reads well everywhere */
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  /* Caps line length so the form is scannable on wide monitors; 16px gutter on phones */
+  main { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
+  /* Modest heading; this is a tool, not a landing page */
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  /* Subtitle tells staff what the screen is for in one line */
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  /* Form on the left, result on the right on desktop */
+  .layout { display: grid; gap: 20px; grid-template-columns: 1fr; }
+  /* Two columns only when there is room, so phones get a single scroll */
+  @media (min-width: 860px) { .layout { grid-template-columns: 1.3fr 1fr; align-items: start; } }
+  /* Cards group the input and the answer visually */
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
+  /* Fields flow in two columns where space allows, one on phones */
+  .grid { display: grid; gap: 12px 16px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  /* Label above input is the most readable pattern for forms */
+  label { display: flex; flex-direction: column; font-size: .875rem; font-weight: 600; gap: 4px; }
+  /* 44px-ish targets for gloved or touch use */
+  input, select, textarea { font: inherit; padding: 9px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); min-height: 42px; }
+  /* Visible focus ring for keyboard users */
+  input:focus, select:focus, textarea:focus, button:focus-visible, summary:focus-visible { outline: 3px solid #9db4f5; outline-offset: 1px; }
+  /* Long fields (note) span the full row */
+  .wide { grid-column: 1 / -1; }
+  /* JSON alternative is tucked away so it does not distract non-technical staff */
+  details { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+  /* Pointer cursor signals the summary is clickable */
+  summary { cursor: pointer; font-weight: 600; color: var(--brand); }
+  /* Monospace makes pasted JSON easier to eyeball */
+  textarea { width: 100%; min-height: 160px; font-family: ui-monospace, Consolas, monospace; font-size: .85rem; margin-top: 8px; }
+  /* Hint text explains which input wins */
+  .hint { color: var(--muted); font-size: .85rem; margin: 6px 0 0; }
+  /* One primary action, large and obvious */
+  button { margin-top: 20px; width: 100%; padding: 12px; font: inherit; font-weight: 700; color: #fff; background: var(--brand); border: 0; border-radius: 8px; cursor: pointer; }
+  /* Dimmed while a request is in flight so staff do not double-submit */
+  button[disabled] { opacity: .6; cursor: wait; }
+  /* Placeholder text before the first check */
+  .empty { color: var(--muted); }
+  /* Big number is the first thing the eye should land on */
+  .score { font-size: 3rem; font-weight: 800; line-height: 1; }
+  /* Caption under the score explains what the percentage means */
+  .score-cap { color: var(--muted); font-size: .9rem; margin: 4px 0 12px; }
+  /* Chip carries the band in both colour and text, so colour-blind staff still read it */
+  .chip { display: inline-block; padding: 4px 12px; border-radius: 999px; color: #fff; font-weight: 700; text-transform: uppercase; font-size: .8rem; letter-spacing: .04em; }
+  /* Band colours mirror traffic lights, a convention ops staff already know */
+  .chip.low { background: var(--low); } .chip.medium { background: var(--med); } .chip.high { background: var(--high); }
+  /* Action box is what staff actually do next, so it gets emphasis */
+  .action { margin: 16px 0; padding: 12px 14px; border-left: 4px solid var(--brand); background: #eef2fd; font-weight: 700; }
+  /* Small section headings inside the result */
+  h2 { font-size: 1rem; margin: 16px 0 6px; }
+  /* Tight bullets keep reasons scannable */
+  ul { margin: 0; padding-left: 20px; }
+  /* Warnings styled distinctly from reasons: they are about data, not risk */
+  .warn li { color: var(--med); }
+  /* Error box is friendly and clearly separate from a result */
+  .error { background: var(--err-bg); border: 1px solid #f3b8b2; color: var(--high); border-radius: 8px; padding: 12px 14px; }
+  /* Red border marks the bad field so the eye finds it without reading every label */
+  [aria-invalid="true"] { border-color: var(--high); }
+  /* Inline error sits under its field; normal weight so it reads as help, not a heading */
+  .field-err { color: var(--high); font-size: .8rem; font-weight: 400; }
+  /* Footer explains the numbers so staff can trust them */
+  footer { color: var(--muted); font-size: .8rem; margin-top: 24px; }
+</style>
+</head>
+<body>
+<!-- main landmark lets screen-reader users jump straight to content -->
+<main>
+  <!-- Plain-language heading for ops staff -->
+  <h1>Return risk check</h1>
+  <!-- One line on purpose so staff know when to use the screen -->
+  <p class="sub">Enter an order before dispatch to see how likely it is to come back, and what to do about it.</p>
+  <!-- Grid wrapper puts form and result side by side on desktop -->
+  <div class="layout">
+    <!-- novalidate: our script shows friendlier inline errors than the browser bubbles; the server still re-checks everything -->
+    <form id="form" class="card" novalidate>
+      <!-- Fields named exactly as the API keys so collection is a loop, not a mapping table -->
+      <div class="grid">
+        <!-- Order id echoes back in the result for cross-checking -->
+        <label>Order ID<input name="order_id" value="KO2610504" maxlength="32" pattern="[A-Za-z0-9_\-]*" autocomplete="off"></label>
+        <!-- Kept as text in the CSV format the model expects -->
+        <label>Order placed at<input name="order_placed_at" value="2026-07-01 00:51" placeholder="YYYY-MM-DD HH:MM" pattern="\d{4}-\d{2}-\d{2} \d{2}:\d{2}" data-msg="Use the format YYYY-MM-DD HH:MM, e.g. 2026-07-01 09:30."></label>
+        <!-- Customer id lets the model link history -->
+        <label>Customer ID<input name="customer_id" value="KC105196" maxlength="32" pattern="[A-Za-z0-9_\-]*" autocomplete="off"></label>
+        <!-- Dropdown prevents typos in SKU codes; options filled by script below -->
+        <label>Product (SKU)<select name="sku" id="sku" data-default="KH-IC-03" required></select></label>
+        <!-- Fixed list of channels from the data -->
+        <label>Sales channel
+          <select name="sales_channel">
+            <!-- Each option is a value the model was trained on -->
+            <option value="app">App</option>
+            <option value="web" selected>Web</option>
+            <option value="marketplace">Marketplace</option>
+            <option value="partner_outlet">Partner outlet</option>
+          </select>
+        </label>
+        <!-- Payment mode is a strong return signal (COD especially) -->
+        <label>Payment mode
+          <select name="payment_mode">
+            <!-- Human labels, machine values -->
+            <option value="prepaid_upi" selected>Prepaid - UPI</option>
+            <option value="prepaid_card">Prepaid - Card</option>
+            <option value="cod">Cash on delivery</option>
+            <option value="emi">EMI</option>
+          </select>
+        </label>
+        <!-- Numeric inputs bring up the number pad on phones -->
+        <label>Discount %<input name="discount_pct" type="number" step="any" min="0" max="90" inputmode="decimal" value="13"></label>
+        <!-- Quantity is a whole number -->
+        <label>Quantity<input name="qty" type="number" min="1" max="50" step="1" inputmode="numeric" value="1"></label>
+        <!-- Rupee value keeps paise precision -->
+        <label>Order value (Rs)<input name="order_value_inr" type="number" step="any" min="0" max="10000000" inputmode="decimal" value="3521.76"></label>
+        <!-- Promise length affects return likelihood -->
+        <label>Promised delivery days<input name="promised_delivery_days" type="number" min="0" max="60" step="1" inputmode="numeric" value="7"></label>
+        <!-- inputmode numeric gives a number pad without stripping leading zeros -->
+        <label>Delivery pincode<input name="delivery_pincode" inputmode="numeric" maxlength="6" pattern="\d{6}" value="440378" data-msg="Enter a 6-digit pincode (000000 for walk-in), or leave it blank."></label>
+        <!-- Y/N matches the CSV encoding -->
+        <label>Gift order?
+          <select name="is_gift">
+            <!-- Default to the common case -->
+            <option value="N" selected>No</option>
+            <option value="Y">Yes</option>
+          </select>
+        </label>
+        <!-- Prior history is the customer's track record -->
+        <label>Customer's previous orders<input name="customer_prior_orders" type="number" min="0" max="1000" step="1" inputmode="numeric" value="2"></label>
+        <!-- Prior returns, usually the strongest single signal -->
+        <label>Customer's previous returns<input name="customer_prior_returns" type="number" min="0" max="1000" step="1" inputmode="numeric" value="1"></label>
+        <!-- Shield status changes the risk a lot; sent so scoring works even without the local customer file -->
+        <label>Kestrel Shield member?
+          <select name="shield_member">
+            <!-- Matches the example customer KC105196 -->
+            <option value="N" selected>No</option>
+            <option value="Y">Yes</option>
+          </select>
+        </label>
+        <!-- Two-letter state code as in the CRM -->
+        <label>Customer state<input name="state" value="TS" maxlength="2" pattern="[A-Z]{2}" autocapitalize="characters" data-msg="Use the 2-letter state code in capitals, e.g. TS, or leave it blank."></label>
+        <!-- Signup date drives account-age risk -->
+        <label>Customer signup date<input name="signup_date" type="date" value="2026-01-09"></label>
+        <!-- Source of the order record -->
+        <label>Source<input name="source" value="crm"></label>
+        <!-- Pickup / service-event fields are deliberately absent: they are written after a return starts, so they cannot inform a dispatch decision -->
+        <!-- Delivery note gets a full row because notes run long -->
+        <label class="wide">Delivery note<input name="delivery_note" value="Office address, weekdays only" maxlength="200"></label>
+      </div>
+      <!-- Collapsed by default: power users paste a row, everyone else uses the form -->
+      <details id="jsonBox">
+        <!-- Summary text says exactly what opening it does -->
+        <summary>Paste an order as JSON instead</summary>
+        <!-- aria-describedby links the hint so screen readers read the rule -->
+        <label for="json" class="hint" id="jsonHint">While this section is open, the JSON below is sent and the form fields above are ignored.</label>
+        <!-- spellcheck off: JSON keys are not words -->
+        <textarea id="json" spellcheck="false" aria-describedby="jsonHint" maxlength="8000" placeholder='{"order_id": "KO2610504", "sku": "KH-IC-03", ...}'></textarea>
+      </details>
+      <!-- type=submit so Enter in any field triggers the check -->
+      <button type="submit" id="go">Check risk</button>
+    </form>
+    <!-- aria-live announces the result to screen readers when it arrives -->
+    <section class="card" id="result" aria-live="polite">
+      <!-- Empty state tells staff what will appear here -->
+      <p class="empty">Fill in the order and press <strong>Check risk</strong>. The result will appear here.</p>
+    </section>
+  </div>
+  <!-- Explains the score and the cost assumptions behind the recommendation -->
+  <footer>Score = estimated probability this order is returned. Recommendation uses Kestrel ops-policy costs (return Rs 1,150; confirmation call Rs 45, prevents ~35% of returns).</footer>
+</main>
+<script>
+  // SKU families from the catalogue; generated so the list cannot drift out of order
+  const FAMILIES = ["AF", "MG", "WP", "RV", "IC", "CF", "RH"];
+  // Fields sent as numbers so the model gets numeric types, not strings
+  const NUMERIC = new Set(["discount_pct", "qty", "order_value_inr", "promised_delivery_days", "customer_prior_orders", "customer_prior_returns"]);
+  // Cached element handles; looked up once instead of on every click
+  const form = document.getElementById("form"), out = document.getElementById("result"), btn = document.getElementById("go");
+  // Select element filled below
+  const skuSel = document.getElementById("sku");
+  // Build KH-XX-01..03 for every family
+  for (const f of FAMILIES) for (let i = 1; i <= 3; i++) {
+    // Code string doubles as value and label; staff know SKUs by code
+    const code = `KH-${f}-0${i}`;
+    // Option(label, value, defaultSelected, selected) preselects the example SKU
+    skuSel.add(new Option(code, code, false, code === skuSel.dataset.default));
+  }
+
+  // Escape server text before inserting as HTML, so a crafted note cannot inject markup
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  // Signup cannot be in the future; local date (not UTC) so late-evening IST staff are not blocked
+  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  // Native max lets the date picker grey out future days too
+  form.elements.signup_date.max = today;
+  // JSON textarea handle; validated only when its section is open
+  const jsonEl = document.getElementById("json");
+
+  // Show or clear one field's inline error; aria wiring lets screen readers read it with the field
+  function setErr(el, msg) {
+    // Stable id per field so aria-describedby can point at it
+    const id = `err-${el.name || el.id}`;
+    // Reuse the node if the field already had an error
+    let node = document.getElementById(id);
+    // Clearing: drop the node and the aria flags so the field reads as fine again
+    if (!msg) {
+      // Remove stale text so it is not announced later
+      if (node) node.remove();
+      // aria-invalid=false would still be noise; remove it outright
+      el.removeAttribute("aria-invalid");
+      // Restore the original describedby (the JSON box keeps its hint)
+      if (el.dataset.desc) el.setAttribute("aria-describedby", el.dataset.desc); else el.removeAttribute("aria-describedby");
+      // Nothing more to do when clearing
+      return;
+    }
+    // Create the message node on first error
+    if (!node) {
+      // small keeps it visually secondary to the label
+      node = document.createElement("small");
+      // id is what aria-describedby references
+      node.id = id;
+      // Shared styling for all inline errors
+      node.className = "field-err";
+      // Right after the field, inside the label, so it stays in the same grid cell
+      el.after(node);
+    }
+    // textContent, never innerHTML: messages may echo user input
+    node.textContent = msg;
+    // Flags the field for assistive tech and the red-border CSS
+    el.setAttribute("aria-invalid", "true");
+    // Keep any existing hint and add the error, so neither is lost
+    el.setAttribute("aria-describedby", `${el.dataset.desc || ""} ${id}`.trim());
+  }
+
+  // Check one field against native rules plus the server rules HTML cannot express
+  function fieldError(el) {
+    // Non-finite / non-numeric text in a number box (e.g. "1e999", "abc")
+    if (el.validity.badInput) return "Enter a number.";
+    // Custom wording for pattern fields where the browser text is unhelpful
+    if (el.validity.patternMismatch && el.dataset.msg) return el.dataset.msg;
+    // Range messages say the actual limits, matching the server's LIMITS
+    if (el.validity.rangeUnderflow || el.validity.rangeOverflow) return `Enter a value from ${el.min} to ${el.max}.`;
+    // Whole-number fields (qty, days, history counts)
+    if (el.validity.stepMismatch) return "Enter a whole number.";
+    // Pasted text can exceed maxlength, so check explicitly
+    if (el.maxLength > 0 && el.value.length > el.maxLength) return `Keep this to ${el.maxLength} characters or fewer.`;
+    // Anything else native (required, ID pattern) uses the browser's localised text
+    if (!el.checkValidity()) return el.validationMessage;
+    // Cross-field rule: you cannot have returned more orders than you placed
+    if (el.name === "customer_prior_returns" || el.name === "customer_prior_orders") {
+      // Read both from the form so either field can trigger the check
+      const o = form.elements.customer_prior_orders.value, r = form.elements.customer_prior_returns.value;
+      // Only the returns field carries the message, so it is not shown twice
+      if (el.name === "customer_prior_returns" && o !== "" && r !== "" && Number(r) > Number(o)) return "Previous returns can't be more than previous orders.";
+    }
+    // Field is fine
+    return "";
+  }
+
+  // Validate every form field; returns the first bad one so focus can jump there
+  function validateForm() {
+    // Tracks the first failure in document order
+    let first = null;
+    // Only real inputs; the button and fieldsets have no value to check
+    for (const el of form.querySelectorAll("input, select")) {
+      // Compute once, use for both display and the result
+      const msg = fieldError(el);
+      // Paint or clear the inline error
+      setErr(el, msg);
+      // Remember the first so the user lands on it
+      if (msg && !first) first = el;
+    }
+    // null means the form is good to send
+    return first;
+  }
+
+  // Blur-first: judge a field only after the user leaves it, so typing is not nagged mid-word
+  form.addEventListener("focusout", (e) => {
+    // Ignore the button and the JSON box (checked on submit)
+    if (!e.target.name || e.target === jsonEl) return;
+    // Show the error for the field just left
+    setErr(e.target, fieldError(e.target));
+    // Re-check returns too when orders changes, since the rule spans both
+    if (e.target.name === "customer_prior_orders") setErr(form.elements.customer_prior_returns, fieldError(form.elements.customer_prior_returns));
+  });
+  // Instant clear: the moment the user edits a flagged field, the stale error goes away
+  form.addEventListener("input", (e) => {
+    // Only clear; re-validation waits for blur or submit
+    if (e.target.getAttribute("aria-invalid")) setErr(e.target, "");
+  });
+  // Remember the JSON box's original hint so setErr can restore it
+  jsonEl.dataset.desc = jsonEl.getAttribute("aria-describedby");
+
+  // Turn the form into one record; blank optional fields are dropped, per the API contract
+  function formRecord() {
+    // Plain object is what the API expects
+    const rec = {};
+    // FormData gives every named field in one pass
+    for (const [k, v] of new FormData(form)) {
+      // Skip the textarea and any blank field
+      if (!k || v.trim() === "") continue;
+      // Numbers as numbers, everything else as the trimmed string
+      rec[k] = NUMERIC.has(k) ? Number(v) : v.trim();
+    }
+    // Ready to POST
+    return rec;
+  }
+
+  // Shown for 503 / 422 / network failure; never a raw stack trace
+  function showError(msg) {
+    // role=alert makes assistive tech announce the problem immediately
+    out.innerHTML = `<div class="error" role="alert"><strong>Couldn't check this order.</strong><br>${esc(msg)}</div>`;
+  }
+
+  // Draws the answer: score first, then band, action, saving, reasons, warnings
+  function showResult(r) {
+    // Whole-number percent is precise enough for a dispatch decision
+    const pct = Math.round(r.score * 100);
+    // Band drives the chip colour; unknown values fall back to medium styling
+    const band = ["low", "medium", "high"].includes(r.risk_band) ? r.risk_band : "medium";
+    // Indian digit grouping (1,23,456) is what staff expect for rupees
+    const saving = Number(r.expected_saving_inr || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 });
+    // Bullet list helper; empty lists render nothing
+    const list = (items, cls) => items && items.length ? `<ul class="${cls}">${items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+    // Single assignment keeps the render atomic for the live region
+    out.innerHTML = `
+      ${r.order_id ? `<p class="empty">Order ${esc(r.order_id)}</p>` : ""}
+      <div class="score">${pct}%</div>
+      <p class="score-cap">chance this order is returned</p>
+      <span class="chip ${band}">${esc(r.risk_band)} risk</span>
+      <div class="action">${esc(r.action)}</div>
+      <p>Expected saving from this action: <strong>&#8377;${saving}</strong></p>
+      ${r.reasons && r.reasons.length ? `<h2>Why</h2>${list(r.reasons, "")}` : ""}
+      ${r.warnings && r.warnings.length ? `<h2>Check the data</h2>${list(r.warnings, "warn")}` : ""}`;
+  }
+
+  // One handler for both input modes
+  form.addEventListener("submit", async (e) => {
+    // Stay on the page; we render the answer in place
+    e.preventDefault();
+    // Enter pressed during an in-flight request must not send a second one
+    if (btn.disabled) return;
+    // Record to send, decided by which input mode is active
+    let rec;
+    // Open JSON box means the user chose to paste a row
+    if (document.getElementById("jsonBox").open) {
+      // Mirrors the server body cap, so an oversize paste fails here, not with a 413
+      if (jsonEl.value.length > 8000) { setErr(jsonEl, "This is longer than 8000 characters. Paste one order only."); return jsonEl.focus(); }
+      // Parse locally so a typo gets a clear message before any request
+      try { rec = JSON.parse(jsonEl.value); }
+      // Plain-language hint instead of the browser's parser jargon
+      catch { setErr(jsonEl, "The pasted text is not valid JSON. Check for missing quotes or commas."); return jsonEl.focus(); }
+      // The API takes exactly one order object
+      if (!rec || typeof rec !== "object" || Array.isArray(rec)) { setErr(jsonEl, "Paste one order as a JSON object, starting with { and ending with }."); return jsonEl.focus(); }
+      // Parsed fine, so drop any earlier error
+      setErr(jsonEl, "");
+    } else {
+      // Catch bad fields before spending a request on them
+      const bad = validateForm();
+      // Land the user on the first problem instead of making them hunt
+      if (bad) return bad.focus();
+      // Default path: the form fields
+      rec = formRecord();
+    }
+    // Block double-submits while waiting
+    btn.disabled = true;
+    // Button text doubles as the loading indicator
+    btn.textContent = "Checking…";
+    // Network and server errors both end in the friendly box
+    try {
+      // Same-origin call; the page is served by the API itself
+      const res = await fetch("/predict", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(rec) });
+      // Error bodies may not be JSON (e.g. a proxy page), so parse defensively
+      const body = await res.json().catch(() => ({}));
+      // Success path
+      if (res.ok) return showResult(body);
+      // 503 means the model is not trained; say so plainly
+      if (res.status === 503) return showError("The risk model is not ready yet. Ask the tech team to train it, then try again.");
+      // 413 = body over the server cap; usually a whole file pasted instead of one order
+      if (res.status === 413) return showError("Order too large. Send one order at a time and shorten long notes.");
+      // 429 = rate limit hit; tell staff how long to wait rather than to retry blindly
+      if (res.status === 429) return showError("Too many requests, wait a minute and try again.");
+      // FastAPI validation errors arrive as a list; ValueErrors as a string
+      const detail = Array.isArray(body.detail) ? body.detail.map((d) => d.msg).join("; ") : body.detail;
+      // 422 = the order data itself needs fixing
+      showError(detail || `The server returned an error (${res.status}). Please try again.`);
+    } catch {
+      // fetch only throws on network failure
+      showError("Could not reach the server. Check your connection and try again.");
+    } finally {
+      // Always re-enable so staff can retry
+      btn.disabled = false;
+      // Restore the label
+      btn.textContent = "Check risk";
+    }
+  });
+</script>
+</body>
+</html>
