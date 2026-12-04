@@ -11,7 +11,7 @@ requires-python = ">=3.12"
 # Runtime only, same pins as requirements.txt so the pickled model loads identically.
 dependencies = [
     "fastapi==0.165.0",
-    "uvicorn==0.54.0",
+    "uvicorn==0.55.0",
     "joblib==1.6.0",
     "numpy==2.5.5",
     "pandas==3.1.1",
